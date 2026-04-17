@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Guadagni di Casa</title>
+    <style>
+        :root {
+            --primary: #4CAF50;
+            --danger: #f44336;
+            --warning: #ffc107;
+            --dark: #2c3e50;
+            --light: #f8f9fa;
+        }
+
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin:0; background: var(--light); color: var(--dark); padding-bottom: 50px; }
+        header { background: var(--primary); color:white; padding:20px; text-align:center; font-size:22px; font-weight:bold; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        
+        .container { padding:15px; max-width: 600px; margin: auto; }
+        .mode-indicator { text-align: center; font-size: 14px; margin-bottom: 15px; padding: 8px; border-radius: 20px; background: #e0e0e0; font-weight: bold; }
+        
+        .card { background:white; padding:20px; margin-bottom:20px; border-radius:15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #eee; }
+        h2, h3 { margin-top: 0; color: var(--dark); border-bottom: 2px solid var(--light); padding-bottom: 10px; }
+        
+        .grid-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        
+        button { padding:12px 8px; border:none; border-radius:10px; cursor:pointer; font-size:13px; font-weight: 600; transition: transform 0.1s, opacity 0.2s; }
+        button:active { transform: scale(0.95); opacity: 0.8; }
+        
+        .btn-nav { width: 48%; padding: 10px; font-size: 14px; }
+        .add { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+        .sub { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+        
+        .saldo-box { font-size: 32px; font-weight: bold; color: var(--primary); margin: 15px 0; text-align: center; background: #f0fdf0; border-radius: 10px; padding: 10px; }
+        .hidden { display:none !important; }
+        
+        #log { list-style: none; padding: 0; max-height: 250px; overflow-y: auto; font-size: 13px; }
+        #log li { padding: 10px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .log-date { color: #999; font-size: 11px; margin-left: 10px; }
+        
+        input[type="password"] { padding: 12px; width: 100%; box-sizing: border-box; border-radius: 10px; border: 2px solid #ddd; margin-bottom: 10px; font-size: 16px; }
+        
+        .bonus-banner { background: #fff3cd; padding: 12px; border-radius: 10px; font-size: 14px; margin-bottom: 20px; border-left: 5px solid #ffa000; display: flex; align-items: center; }
+    </style>
+</head>
+<body>
+
+<header>💰 Guadagni di Casa</header>
+
+<div class="container">
+    <div class="mode-indicator" id="modeDisplay">👀 Visualizzazione Ragazze</div>
+
+    <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+        <button class="btn-nav" style="background: var(--dark); color: white;" onclick="openAdmin()">🔒 Genitore</button>
+        <button class="btn-nav" style="background: white; border: 1px solid #ccc;" onclick="closeAdmin()">👧 Ragazze</button>
+    </div>
+
+    <div id="adminBox" class="card hidden">
+        <h3>PIN di Sicurezza</h3>
+        <input type="password" id="pin" placeholder="Inserisci PIN">
+        <button class="add" style="width:100%; padding: 15px;" onclick="checkPin()">Entra come Genitore</button>
+        <p id="err" style="color:red; text-align:center; font-size: 14px; margin-top: 10px;"></p>
+    </div>
+
+    <div class="bonus-banner">
+        <span>🏆 <b>Bonus fine mese:</b> Chi guadagna di più riceve <b>+5€</b> extra!</span>
+    </div>
+
+    <div class="card">
+        <h2>👧 Serena</h2>
+        <div class="saldo-box"><span id="s0">0.00</span> €</div>
+        <div class="admin-only hidden">
+            <div class="grid-buttons" id="btns-0"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>👧 Ginevra</h2>
+        <div class="saldo-box"><span id="s1">0.00</span> €</div>
+        <div class="admin-only hidden">
+            <div class="grid-buttons" id="btns-1"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>📜 Registro Attività</h3>
+        <ul id="log"></ul>
+        <button class="sub admin-only hidden" style="width:100%; margin-top:20px; padding: 15px;" onclick="closeMonth()">📅 Chiudi Mese e Azzera</button>
+    </div>
+</div>
+
+<script>
+    // Dati delle Mansioni
+    const listino = [
+        { d: "Stanza", v: 0.5 }, { d: "Bagno", v: 1.0 }, { d: "Apparecchiare", v: 0.5 },
+        { d: "Sparecchiare", v: 0.5 }, { d: "Aspirapolvere", v: 0.5 }, { d: "Specchi", v: 0.5 },
+        { d: "Piano cottura", v: 0.5 }, { d: "Panni", v: 0.5 }, { d: "Asciugatrice", v: 0.5 },
+        { d: "Denti", v: 0.5 }, { d: "Pavimenti", v: 2.0 }, { d: "Spolverare", v: 1.0 },
+        { d: "Stirare", v: 2.0 }, { d: "Vetri", v: 2.0 }
+    ];
+
+    const malus = [
+        { d: "Brutto Voto", v: -1.0 }, { d: "Risposta Male", v: -1.0 }, 
+        { d: "WC Sporco", v: -1.0 }, { d: "Disordine", v: -1.0 }
+    ];
+
+    // Caricamento dati salvati
+    let data = JSON.parse(localStorage.getItem('family_budget_v2')) || {
+        saldi: [0, 0],
+        history: []
+    };
+    
+    let adminMode = false;
+
+    function renderActions() {
+        [0, 1].forEach(id => {
+            const box = document.getElementById(`btns-${id}`);
+            box.innerHTML = '';
+            
+            listino.forEach(m => {
+                box.innerHTML += `<button class="add" onclick="updateMoney(${id}, ${m.v}, '${m.d}')">${m.d}<br>+${m.v}€</button>`;
+            });
+            malus.forEach(p => {
+                box.innerHTML += `<button class="sub" onclick="updateMoney(${id}, ${p.v}, '${p.d}')">${p.d}<br>${p.v}€</button>`;
+            });
+        });
+    }
+
+    function updateMoney(user, val, task) {
+        if(!adminMode) return;
+        
+        data.saldi[user] += val;
+        const nome = user === 0 ? "Serena" : "Ginevra";
+        const ora = new Date().toLocaleTimeString('it-IT', {hour: '2-digit', minute:'2-digit'});
+        const oggi = new Date().toLocaleDateString('it-IT');
+        
+        data.history.unshift({ 
+            text: `${nome}: ${task} (${val > 0 ? '+' : ''}${val}€)`, 
+            time: `${oggi} ${ora}` 
+        });
+        
+        if(data.history.length > 40) data.history.pop();
+        save();
+    }
+
+    function checkPin() {
+        if(document.getElementById("pin").value === "1979") {
+            adminMode = true;
+            document.getElementById("adminBox").classList.add("hidden");
+            document.getElementById("pin").value = "";
+            refreshUI();
+        } else {
+            document.getElementById("err").innerText = "PIN Errato!";
+        }
+    }
+
+    function openAdmin() {
+        document.getElementById("adminBox").classList.toggle("hidden");
+    }
+
+    function closeAdmin() {
+        adminMode = false;
+        document.getElementById("adminBox").classList.add("hidden");
+        refreshUI();
+    }
+
+    function closeMonth() {
+        if(!confirm("Vuoi davvero chiudere il mese? Verrà calcolato il vincitore e azzerato tutto.")) return;
+        
+        let [s0, s1] = data.saldi;
+        let msg = "Pareggio!";
+        if(s0 > s1) msg = "🏆 Serena vince il bonus!";
+        else if(s1 > s0) msg = "🏆 Ginevra vince il bonus!";
+
+        data.history.unshift({ text: `🏁 FINE MESE: S(${s0}€) G(${s1}€) - ${msg}`, time: new Date().toLocaleDateString() });
+        data.saldi = [0, 0];
+        save();
+    }
+
+    function save() {
+        localStorage.setItem('family_budget_v2', JSON.stringify(data));
+        refreshUI();
+    }
+
+    function refreshUI() {
+        document.getElementById("s0").innerText = data.saldi[0].toFixed(2);
+        document.getElementById("s1").innerText = data.saldi[1].toFixed(2);
+        
+        const mode = document.getElementById("modeDisplay");
+        mode.innerText = adminMode ? "🔓 MODALITÀ GENITORE" : "👀 Visualizzazione Ragazze";
+        mode.style.background = adminMode ? "#fff3cd" : "#e0e0e0";
+
+        document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !adminMode));
+
+        document.getElementById("log").innerHTML = data.history.map(item => 
+            `<li><span>${item.text}</span><span class="log-date">${item.time}</span></li>`
+        ).join('');
+    }
+
+    renderActions();
+    refreshUI();
+</script>
+
+</body>
+</html>
